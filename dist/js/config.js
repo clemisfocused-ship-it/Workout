@@ -10,9 +10,9 @@ export const APP_NAME = 'WORKOUT';
 
 export const PUSH_CONFIG = {
   // Exemple : 'https://workout-push.onrender.com'
-  serverUrl: '',
+  serverUrl: 'https://workout-server-rueq.onrender.com',
   // Clé publique VAPID (commence par « B »)
-  vapidPublicKey: '',
+  vapidPublicKey: 'BKWbI96lp_CWwGEbXMeYKu3P92_TPXBMfsNaOy-um_xRYWpz-l8HtTtCkA8YEZ7LjxDqDEp68Nl_GmVAF3EWYXc',
   // Facultatif : si une clé API est définie côté serveur.
-  apiKey: '',
+  apiKey: 'aa053d7ec7522fd1b4862371a65cd93c4dae',
 };
