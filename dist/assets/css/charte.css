@@ -1604,3 +1604,350 @@ body[data-route='workout'] .app-shell::after {
   color: var(--accent);
   font-weight: 600;
 }
+
+/* ==========================================================================
+   v3 — Paramètres, fenêtres (feuilles), dialogues : même langage que la charte
+   (textes plus grands, cartes sans bordure, pictos blancs, boutons en pilule)
+   ========================================================================== */
+
+/* Paramètres */
+.settings-section {
+  margin-top: 26px;
+}
+
+.settings-label {
+  margin: 0 2px 12px;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.settings-group {
+  border: 0;
+  border-radius: var(--cv-radius);
+  background: var(--cv-card);
+}
+
+.settings-row {
+  gap: 16px;
+  min-height: 74px;
+  padding: 14px 18px;
+}
+
+.settings-row + .settings-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.settings-row-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.settings-row-icon .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.settings-row-title {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.settings-row-sub {
+  margin-top: 3px;
+  color: #a8a8ad;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.settings-row-value {
+  color: #a8a8ad;
+  font-size: 14px;
+}
+
+.settings-row .chevron {
+  width: 22px;
+  height: 22px;
+  color: #fff;
+}
+
+button.settings-row:active,
+a.settings-row:active {
+  background: #1c1c1f;
+}
+
+.notification-status {
+  font-size: 13px;
+}
+
+.notification-placeholder {
+  padding: 4px 18px 16px;
+  color: #a8a8ad;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.notification-placeholder strong {
+  color: #fff;
+}
+
+.notification-placeholder .text-button {
+  display: block;
+  margin-top: 10px;
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.settings-group .data-stats,
+.settings-group .storage-row {
+  font-size: 13.5px;
+}
+
+/* Fenêtres (feuilles) */
+.sheet {
+  background: #121214;
+  border-radius: 30px 30px 0 0;
+}
+
+.sheet-header {
+  padding: 18px 22px 12px;
+}
+
+.sheet-title {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.sheet-subtitle {
+  margin-top: 6px;
+  color: #a8a8ad;
+  font-size: 15px;
+}
+
+.sheet-close {
+  width: 40px;
+  height: 40px;
+  color: #fff;
+  background: var(--cv-field);
+}
+
+.sheet-body {
+  padding: 6px 22px 20px;
+}
+
+.sheet-footer {
+  gap: 10px;
+  padding: 14px 22px calc(18px + var(--safe-bottom));
+  background: #121214;
+}
+
+.sheet-footer .button,
+.dialog-actions .button {
+  min-height: 56px;
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.sheet-footer .button-secondary,
+.dialog-actions .button-secondary {
+  background: var(--cv-field);
+  border-color: transparent;
+}
+
+.sheet-footer .text-button {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.form-label {
+  margin-bottom: 9px;
+  color: #d8d8dc;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.form-hint {
+  color: #8e8e93;
+  font-size: 13px;
+}
+
+.textarea,
+.input {
+  border: 0;
+  border-radius: 16px;
+  background: var(--cv-field);
+  font-size: 16px;
+}
+
+/* Aperçu d'une séance (liste des exercices) */
+.exercise-facts {
+  padding: 16px 6px;
+  border: 0;
+  border-radius: var(--cv-radius);
+  background: var(--cv-card);
+}
+
+.exercise-fact {
+  gap: 4px;
+}
+
+.exercise-fact + .exercise-fact {
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.exercise-fact-icon {
+  height: 26px;
+  color: #fff;
+}
+
+.exercise-fact-icon .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.exercise-fact-value {
+  margin-top: 4px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.exercise-fact-label {
+  color: #a8a8ad;
+  font-size: 12.5px;
+  letter-spacing: 0;
+}
+
+.program-exercise-list {
+  margin-top: 4px;
+  border: 0;
+  border-radius: var(--cv-radius);
+  background: var(--cv-card);
+  padding: 4px 18px;
+}
+
+.program-exercise {
+  gap: 14px;
+  padding: 15px 0;
+  font-size: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.program-exercise:last-child {
+  padding-bottom: 15px;
+  border-bottom: 0;
+}
+
+.program-exercise-index {
+  width: 24px;
+  color: #6f6f74;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.program-exercise-name {
+  color: #fff;
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+.program-exercise-target {
+  color: #a8a8ad;
+  font-size: 14px;
+}
+
+.program-note {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--cv-card);
+  color: #a8a8ad;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.notice {
+  padding: 14px 16px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #d8d8dc;
+}
+
+/* Dialogues (abandon, confirmations) */
+.dialog {
+  max-width: 360px;
+  padding: 26px 22px 22px;
+  border: 0;
+  border-radius: 28px;
+  background: #1a1a1d;
+}
+
+.dialog-icon {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: var(--cv-field);
+  color: #fff;
+}
+
+.dialog-title {
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.dialog-message {
+  margin-top: 10px;
+  color: #a8a8ad;
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+
+.dialog-actions {
+  flex-direction: column-reverse;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.dialog-actions .button {
+  flex: none;
+  width: 100%;
+}
+
+.dialog-actions .button-danger {
+  background: var(--danger);
+  color: #1a0505;
+}
+
+/* Pas de barres de défilement visibles (iPhone : barre à droite et en bas) */
+html, body, * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar,
+::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
+html, body {
+  overflow-x: hidden;
+}
