@@ -66,7 +66,7 @@ export async function requestStartWorkout(templateId, { onBeforeStart } = {}) {
     : otherDraft
       ? `<div class="notice notice-danger" style="margin-bottom:16px">
           ${icon('alert', { size: 17 })}
-          <div>Ta séance <strong>${escapeHtml(currentDraft.templateCode)} — ${escapeHtml(currentDraft.templateName)}</strong> est en cours (${stats.validatedSets}/${stats.totalSets} ${
+          <div>Ta séance <strong>${escapeHtml(currentDraft.templateName)}</strong> est en cours (${stats.validatedSets}/${stats.totalSets} ${
             stats.totalSets > 1 ? 'séries validées' : 'série validée'
           }). Elle sera abandonnée si tu démarres cette séance.</div>
         </div>`
@@ -109,7 +109,7 @@ export async function requestStartWorkout(templateId, { onBeforeStart } = {}) {
   `;
 
   const sheet = openSheet({
-    title: `Séance ${template.code} — ${template.name}`,
+    title: template.name,
     subtitle: template.focus.join(' · '),
     content,
     footer,
@@ -125,7 +125,7 @@ export async function requestStartWorkout(templateId, { onBeforeStart } = {}) {
         if (otherDraft) {
           const confirmed = await confirmDialog({
             title: 'Abandonner la séance en cours ?',
-            message: `La séance ${currentDraft.templateCode} — ${currentDraft.templateName} en cours sera supprimée. Ton historique déjà enregistré n’est pas concerné.`,
+            message: `La séance « ${currentDraft.templateName} » en cours sera supprimée. Ton historique déjà enregistré n’est pas concerné.`,
             confirmLabel: 'Abandonner et continuer',
             cancelLabel: 'Revenir',
             danger: true,
@@ -161,34 +161,39 @@ export async function requestStartWorkout(templateId, { onBeforeStart } = {}) {
   return sheet;
 }
 
+const PICKER_ICONS = ['dumbbell', 'pullup', 'lunge'];
+
 export async function openWorkoutPicker(sessions) {
   const { templatesById } = await getProgram();
   const recommended = nextTemplateId(sessions);
 
   const content = `
-    <div class="session-list">
+    <div class="cv-session-list cv-picker">
       ${['A', 'B', 'C']
         .map((id) => templatesById[id])
         .filter(Boolean)
-        .map((template) => {
+        .map((template, index) => {
+          const iconName = PICKER_ICONS[index] || 'dumbbell';
+          const glyph = iconName === 'dumbbell'
+            ? icon('dumbbell', { size: 40, filled: true })
+            : icon(iconName, { size: 34, strokeWidth: 2 });
           const isRecommended = template.id === recommended;
-          return `<button type="button" class="session-card ${isRecommended ? 'is-recommended' : ''}" data-pick="${template.id}">
-            <span class="session-code">${template.code}</span>
-            <span class="session-main">
-              <span class="session-name">${escapeHtml(template.name)}</span>
-              <span class="session-sub">${isRecommended ? '<span class="next-inline">Suivante</span><span class="sub-sep">·</span>' : ''}${template.exerciseIds.length} exercices<span class="sub-sep">·</span>${escapeHtml(template.focus.join(' · '))}</span>
+          return `<button type="button" class="cv-session" data-pick="${template.id}" aria-label="${escapeHtml(template.name)}${isRecommended ? ', suivante' : ''}">
+            <span class="cv-session-icon">${glyph}</span>
+            <span class="cv-session-main">
+              <span class="cv-session-name">${escapeHtml(template.name)}</span>
+              <span class="cv-session-sub">${isRecommended ? '<span class="cv-next-tag">Suivante</span> · ' : ''}${template.exerciseIds.length} exercices</span>
             </span>
-            ${icon('chevronRight', { size: 16, className: 'chevron' })}
+            ${icon('chevronRight', { size: 22, strokeWidth: 2.2, className: 'cv-chevron' })}
           </button>`;
         })
         .join('')}
     </div>
-    <p class="form-hint" style="margin-top:14px;text-align:center">La prochaine séance suit la rotation A → B → C.</p>
   `;
 
   const sheet = openSheet({
     title: 'Commencer un workout',
-    subtitle: 'Choisis la séance à dérouler.',
+    subtitle: 'Choisis ta séance.',
     content,
     onMount(wrapper, close) {
       wrapper.querySelectorAll('[data-pick]').forEach((button) => {
