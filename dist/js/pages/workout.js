@@ -772,8 +772,8 @@ export async function renderWorkout(templateId) {
       })
       .join('');
     openSheet({
-      title: `Séance ${template.code}`,
-      subtitle: template.name,
+      title: template.name,
+      subtitle: 'Séance en cours',
       content: `<p class="form-label">Exercices</p><div class="cv-menu-list">${items}</div>`,
       footer: `<button type="button" class="button button-primary button-block" data-menu-finish>${icon('check', { size: 17 })} Terminer la séance</button>
         <button type="button" class="button button-secondary button-block" data-menu-timer>${icon('timer', { size: 17 })} Durée du repos</button>
@@ -1238,7 +1238,7 @@ export async function renderWorkout(templateId) {
     `;
     const sheet = openSheet({
       title: 'Terminer la séance',
-      subtitle: `${template.code} — ${template.name}`,
+      subtitle: 'Terminer la séance',
       content,
       footer,
       onMount(wrapper, close) {

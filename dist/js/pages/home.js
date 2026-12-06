@@ -67,7 +67,7 @@ export async function renderHome() {
             <span class="live-label"><span class="live-dot"></span>Séance en cours</span>
             <span class="previous-date">${escapeHtml(formatDateShort(draft.startedAt))}</span>
           </div>
-          <div class="resume-name">Séance ${escapeHtml(draft.templateCode)} — ${escapeHtml(
+          <div class="resume-name">${escapeHtml(
             draft.templateName,
           )}</div>
           <p class="resume-meta">${draftInfo.validatedSets} série${draftInfo.validatedSets > 1 ? 's' : ''} validée${draftInfo.validatedSets > 1 ? 's' : ''} sur ${draftInfo.totalSets} · ${draftInfo.exercises} exercices</p>

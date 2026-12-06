@@ -358,7 +358,7 @@ export async function renderHistoryDetail(sessionId) {
     </header>
 
     <div class="detail-title-block">
-      <p class="eyebrow">Séance ${escapeHtml(session.templateCode)}</p>
+      <p class="eyebrow">Séance</p>
       <h1>${escapeHtml(session.templateName)}</h1>
       <div class="detail-meta">
         <span>${icon('calendar', { size: 13 })} ${escapeHtml(formatDateLong(session.finishedAt))}</span>
