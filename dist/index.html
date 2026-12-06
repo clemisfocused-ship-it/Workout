@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"
     />
     <title>WORKOUT</title>
     <meta
@@ -118,6 +118,12 @@
         recharge la page.
       </div>
     </noscript>
+    <script>
+      /* iOS : pas de zoom au pincement ni au double-tap, comme une app native */
+      ["gesturestart", "gesturechange", "gestureend"].forEach(function (n) {
+        document.addEventListener(n, function (e) { e.preventDefault(); });
+      });
+    </script>
     <script type="module" src="js/main.js"></script>
   </body>
 </html>
