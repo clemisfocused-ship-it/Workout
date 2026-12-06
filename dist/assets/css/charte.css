@@ -1594,3 +1594,13 @@ body[data-route='workout'] .app-shell::after {
 .tabbar {
   background: rgba(20, 20, 22, 0.98);
 }
+
+/* Choix de séance (feuille « Commencer un workout ») */
+.cv-picker {
+  margin-top: 4px;
+}
+
+.cv-next-tag {
+  color: var(--accent);
+  font-weight: 600;
+}
