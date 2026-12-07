@@ -2,7 +2,32 @@
 
 import { icon } from './ui.js';
 
-export const TEMPLATE_ICONS = ['dumbbell', 'pullup', 'lunge', 'kettlebell', 'lightning', 'flame'];
+export const TEMPLATE_ICONS = [
+  'dumbbell', 'barbell', 'kettlebell', 'pullup', 'lunge',
+  'biceps', 'abs', 'lightning', 'flame', 'heart', 'pulse',
+  'bike', 'swim', 'rowing', 'jumpRope', 'boxing', 'yoga',
+  'mountain', 'mapPin', 'target', 'timer', 'trophy', 'star',
+  'sun', 'moon',
+];
+
+/** Ordre des icônes par défaut des 3 séances d'origine. */
+const DEFAULT_ICONS = ['dumbbell', 'pullup', 'lunge'];
+
+/* --------------------------------------------------------------------------
+ * Programmes (splits) : chaque séance appartient à un programme ; un seul
+ * programme est actif à la fois et c'est lui qui s'affiche sur l'accueil.
+ * ------------------------------------------------------------------------ */
+
+export const DEFAULT_PROGRAM_ID = 'default';
+export const MAX_TEMPLATES_PER_PROGRAM = 7;
+
+export function programIdOf(template) {
+  return template?.programId || DEFAULT_PROGRAM_ID;
+}
+
+export function templatesOfProgram(templatesOrMap, programId) {
+  return orderedTemplates(templatesOrMap).filter((t) => programIdOf(t) === programId);
+}
 
 /** Séances dans l'ordre de la rotation (champ `order`, sinon le code A, B, C…). */
 export function orderedTemplates(templatesOrMap) {
@@ -24,7 +49,7 @@ export function orderedTemplates(templatesOrMap) {
 
 export function templateIconName(template, index = 0) {
   if (template?.icon && TEMPLATE_ICONS.includes(template.icon)) return template.icon;
-  return TEMPLATE_ICONS[index % 3];
+  return DEFAULT_ICONS[index % DEFAULT_ICONS.length];
 }
 
 export function iconGlyph(name, large = true) {

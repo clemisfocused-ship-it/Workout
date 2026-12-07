@@ -3,11 +3,12 @@
  * Un seul brouillon actif à la fois : il n'est remplacé qu'après confirmation.
  */
 
-import { estimateMinutes, orderedTemplates, templateGlyph, totalSets } from './templates.js';
+import { estimateMinutes, templateGlyph, templatesOfProgram, totalSets } from './templates.js';
 import {
   getActiveDraft,
   getAllSessions,
   getProgram,
+  getPrograms,
   saveDraft,
 } from './db.js';
 import {
@@ -162,12 +163,13 @@ export async function requestStartWorkout(templateId, { onBeforeStart } = {}) {
 
 
 export async function openWorkoutPicker(sessions) {
-  const { templatesById } = await getProgram();
-  const recommended = nextTemplateId(sessions, orderedTemplates(templatesById));
+  const [{ templatesById }, programs] = await Promise.all([getProgram(), getPrograms()]);
+  const active = templatesOfProgram(templatesById, programs.activeId);
+  const recommended = nextTemplateId(sessions, active);
 
   const content = `
     <div class="cv-session-list cv-picker">
-      ${orderedTemplates(templatesById)
+      ${active
         .map((template, index) => {
           const glyph = templateGlyph(template, index);
           const isRecommended = template.id === recommended;
@@ -180,7 +182,11 @@ export async function openWorkoutPicker(sessions) {
             ${icon('chevronRight', { size: 22, strokeWidth: 2.2, className: 'cv-chevron' })}
           </button>`;
         })
-        .join('')}
+        .join('') ||
+        `<button type="button" class="cv-session cv-session-empty" data-create>
+          <span class="cv-session-icon">${icon('plus', { size: 30, strokeWidth: 2 })}</span>
+          <span class="cv-session-main"><span class="cv-session-name">Créer une séance</span><span class="cv-session-sub">Ton programme actif est vide</span></span>
+        </button>`}
     </div>
   `;
 
@@ -189,6 +195,11 @@ export async function openWorkoutPicker(sessions) {
     subtitle: 'Choisis ta séance.',
     content,
     onMount(wrapper, close) {
+      wrapper.querySelector('[data-create]')?.addEventListener('click', () => {
+        close();
+        sessionStorage.setItem('workout-editor-program', programs.activeId);
+        window.location.hash = '#/seance/new';
+      });
       wrapper.querySelectorAll('[data-pick]').forEach((button) => {
         button.addEventListener('click', () => {
           const id = button.dataset.pick;

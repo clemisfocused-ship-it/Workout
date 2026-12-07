@@ -4,7 +4,7 @@
  */
 
 const CACHE_PREFIX = 'workout-';
-const CACHE_VERSION = 'v3.5.1-charte';
+const CACHE_VERSION = 'v4.0.1-charte';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
 const PRECACHE = [
@@ -45,6 +45,7 @@ const PRECACHE = [
   './js/friend-alerts.js',
   './js/profile-view.js',
   './js/templates.js',
+  './js/program-import.js',
   './js/pages/session-editor.js',
   './js/pages/friends.js',
   './js/push.js',

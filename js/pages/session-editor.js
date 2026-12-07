@@ -1,12 +1,14 @@
 /** Créer ou modifier une séance : nom, icône, exercices (séries, objectif, repos). */
 
-import { deleteTemplate, getActiveDraft, getProgram, saveTemplate } from '../db.js';
+import { deleteTemplate, getActiveDraft, getProgram, getPrograms, saveTemplate } from '../db.js';
 import { goBack, navigate } from '../nav.js';
 import {
   TEMPLATE_ICONS,
   estimateMinutes,
   iconGlyph,
+  MAX_TEMPLATES_PER_PROGRAM,
   orderedTemplates,
+  templatesOfProgram,
   restLabelFor,
   targetLabel,
   templateIconName,
@@ -264,10 +266,19 @@ function openAddExercise(state, { onPick, onCreate }) {
 /* -------------------------------------------------------------------------- */
 
 export async function renderSessionEditor(id) {
-  const program = await getProgram();
+  const [program, programs] = await Promise.all([getProgram(), getPrograms()]);
   const templates = orderedTemplates(program.templatesById);
   const existing = id && id !== 'new' ? program.templatesById[id] : null;
   const isNew = !existing;
+  const storedProgram = sessionStorage.getItem('workout-editor-program');
+  const targetProgram = programs.list.some((p) => p.id === storedProgram) ? storedProgram : programs.activeId;
+  if (isNew && templatesOfProgram(program.templatesById, targetProgram).length >= MAX_TEMPLATES_PER_PROGRAM) {
+    window.setTimeout(() => {
+      toast(`${MAX_TEMPLATES_PER_PROGRAM} séances maximum par programme : crée plutôt un nouveau programme.`, { tone: 'error' });
+      navigate('programme', '', { replace: true });
+    }, 0);
+    return { html: '' };
+  }
   const template = existing
     ? structuredClone(existing)
     : {
@@ -279,6 +290,7 @@ export async function renderSessionEditor(id) {
         warmup: '',
         note: '',
         custom: true,
+        programId: targetProgram,
         order: templates.length,
         exerciseIds: [],
       };

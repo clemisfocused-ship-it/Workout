@@ -5,6 +5,7 @@ import {
   getPreferences,
   getProfile,
   getProgram,
+  getPrograms,
 } from '../db.js';
 import { avatarHtml, openProfileSheet } from '../profile.js';
 import { restTimer } from '../rest-timer.js';
@@ -29,7 +30,7 @@ import {
   toast,
 } from '../ui.js';
 import { navigate } from '../nav.js';
-import { orderedTemplates, templateGlyph } from '../templates.js';
+import { templateGlyph, templatesOfProgram } from '../templates.js';
 import { paintFriendAlerts, refreshFriendAlerts } from '../friend-alerts.js';
 import { openWorkoutPicker, requestStartWorkout } from '../start-workout.js';
 
@@ -38,12 +39,13 @@ function sessionYearLabel(value) {
 }
 
 export async function renderHome() {
-  const [{ templatesById }, sessions, draft, profile, prefs] = await Promise.all([
+  const [{ templatesById }, sessions, draft, profile, prefs, programs] = await Promise.all([
     getProgram(),
     getAllSessions(),
     getActiveDraft(),
     getProfile(),
     getPreferences(),
+    getPrograms(),
   ]);
   const planning = normalizePlanning(prefs.notifications);
   if (sessions[0]) {
@@ -52,7 +54,8 @@ export async function renderHome() {
   }
   const nextPlanned = nextPlannedSession(planning);
 
-  const templates = orderedTemplates(templatesById);
+  const activeProgram = programs.list.find((p) => p.id === programs.activeId) || programs.list[0];
+  const templates = templatesOfProgram(templatesById, activeProgram.id);
   const recommendedId = nextTemplateId(sessions, templates);
   const lastSession = sessions[0] || null;
   const previousSame = lastSession
@@ -159,7 +162,10 @@ export async function renderHome() {
     ${lastSessionCard}
 
     <div class="cv-section-head">
-      <h2 class="cv-section-title">Mes séances</h2>
+      <div>
+        <h2 class="cv-section-title">Mes séances</h2>
+        <a class="cv-program-tag" href="#/programme">${escapeHtml(activeProgram.name)} · ${activeProgram.perWeek} / semaine</a>
+      </div>
       <div class="cv-section-actions">
         <a class="cv-section-link" href="#/programme">Modifier</a>
         <a class="cv-round-add" href="#/seance/new" aria-label="Nouvelle séance">${icon('plus', { size: 20, strokeWidth: 2.4 })}</a>
@@ -175,6 +181,7 @@ export async function renderHome() {
   return {
     html,
     mount(view) {
+      sessionStorage.setItem('workout-editor-program', activeProgram.id);
       paintFriendAlerts();
       refreshFriendAlerts();
       view.querySelector('[data-open-profile]')?.addEventListener('click', () =>

@@ -205,6 +205,63 @@ export async function getProgram() {
 }
 
 /* --------------------------------------------------------------------------
+ * Programmes (splits)
+ * ------------------------------------------------------------------------ */
+
+const DEFAULT_PROGRAM = { id: 'default', name: 'Full Body', perWeek: 3 };
+
+/** { list: [{ id, name, perWeek }], activeId } — créé au premier appel. */
+export async function getPrograms() {
+  const stored = await getSetting('programs');
+  const list = Array.isArray(stored?.list) && stored.list.length ? stored.list : [{ ...DEFAULT_PROGRAM }];
+  const activeId = list.some((p) => p.id === stored?.activeId) ? stored.activeId : list[0].id;
+  return { list, activeId };
+}
+
+export async function savePrograms(programs) {
+  const list = (programs.list || [])
+    .filter((p) => p && typeof p.id === 'string')
+    .map((p) => ({
+      id: p.id,
+      name: String(p.name || 'Programme').trim().slice(0, 30) || 'Programme',
+      perWeek: Math.min(7, Math.max(1, Math.round(Number(p.perWeek) || 3))),
+    }));
+  if (!list.length) list.push({ ...DEFAULT_PROGRAM });
+  const activeId = list.some((p) => p.id === programs.activeId) ? programs.activeId : list[0].id;
+  await setSetting('programs', { list, activeId });
+  return { list, activeId };
+}
+
+/** Supprime un programme et ses séances (l'historique reste). */
+export async function deleteProgram(programId) {
+  const programs = await getPrograms();
+  if (programs.list.length <= 1) throw new Error('Garde au moins un programme.');
+  const templates = await getAllFrom(STORES.templates);
+  const db = await openDatabase();
+  const tx = db.transaction([STORES.templates], 'readwrite');
+  for (const template of templates) {
+    if ((template.programId || 'default') === programId) tx.objectStore(STORES.templates).delete(template.id);
+  }
+  await transactionDone(tx);
+  const list = programs.list.filter((p) => p.id !== programId);
+  return savePrograms({ list, activeId: programs.activeId === programId ? list[0].id : programs.activeId });
+}
+
+/** Programme importé : séances + exercices en une fois, puis ajout à la liste. */
+export async function addImportedProgram({ program, templates, exercises }, { activate = true } = {}) {
+  const db = await openDatabase();
+  const tx = db.transaction([STORES.templates, STORES.exercises], 'readwrite');
+  for (const exercise of exercises) tx.objectStore(STORES.exercises).put(exercise);
+  for (const template of templates) tx.objectStore(STORES.templates).put(template);
+  await transactionDone(tx);
+  const programs = await getPrograms();
+  return savePrograms({
+    list: [...programs.list, program],
+    activeId: activate ? program.id : programs.activeId,
+  });
+}
+
+/* --------------------------------------------------------------------------
  * Éditeur de programme
  * ------------------------------------------------------------------------ */
 
@@ -258,6 +315,10 @@ export async function restoreDefaultProgram() {
     .sort((a, b) => (a.order ?? 1000) - (b.order ?? 1000))
     .forEach((template, index) => templateStore.put({ ...template, order: TEMPLATES.length + index }));
   await transactionDone(tx);
+  const programs = await getPrograms();
+  if (!programs.list.some((p) => p.id === DEFAULT_PROGRAM.id)) {
+    await savePrograms({ list: [{ ...DEFAULT_PROGRAM }, ...programs.list], activeId: programs.activeId });
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -477,7 +538,7 @@ export async function importAllData(backup) {
     (record) =>
       isObject(record) &&
       typeof record.key === 'string' &&
-      ['preferences', 'programVersion', 'profile'].includes(record.key),
+      ['preferences', 'programVersion', 'profile', 'programs'].includes(record.key),
   );
 
   const isProgramRecord = (record) => isObject(record) && typeof record.id === 'string' && record.id.length < 80;
@@ -502,7 +563,7 @@ export async function importAllData(backup) {
     (record) =>
       isObject(record) &&
       typeof record.key === 'string' &&
-      !['preferences', 'programVersion', 'profile'].includes(record.key),
+      !['preferences', 'programVersion', 'profile', 'programs'].includes(record.key),
   );
 
   const db = await openDatabase();
