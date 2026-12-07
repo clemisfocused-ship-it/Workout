@@ -1,167 +1,96 @@
-import { getProgram } from '../db.js';
+/** Mon programme : liste des séances, ordre de rotation, création. */
+
+import { getProgram, reorderTemplates, restoreDefaultProgram } from '../db.js';
 import { PROGRAM_META } from '../program.js';
-import { escapeHtml, icon, sectionHeading } from '../ui.js';
+import { goBack, navigate } from '../nav.js';
+import { estimateMinutes, orderedTemplates, templateGlyph } from '../templates.js';
+import { confirmDialog, escapeHtml, icon, toast } from '../ui.js';
 
-function setsRepsLabel(exercise) {
-  const sets =
-    exercise.setsMin === exercise.setsMax
-      ? String(exercise.setsMin)
-      : `${exercise.setsMin}–${exercise.setsMax}`;
-  const range =
-    exercise.repsMin === exercise.repsMax
-      ? String(exercise.repsMin)
-      : `${exercise.repsMin}–${exercise.repsMax}`;
-  if (exercise.tracking === 'duration') return `${sets} × ${range} s`;
-  if (exercise.repsUnit === 'm') return `${sets} × ${range} m`;
-  return `${sets} × ${range}${exercise.per ? ` / ${exercise.per}` : ''}`;
-}
+function pageHtml(templates, exercisesById) {
+  const cards = templates
+    .map(
+      (template, index) => `<div class="cv-prog-row">
+        <a class="cv-session cv-prog-card" href="#/seance/${encodeURIComponent(template.id)}" aria-label="Modifier ${escapeHtml(template.name)}">
+          <span class="cv-session-icon">${templateGlyph(template, index)}</span>
+          <span class="cv-session-main">
+            <span class="cv-session-name">${escapeHtml(template.name)}</span>
+            <span class="cv-session-sub">${template.exerciseIds.length} exercice${template.exerciseIds.length > 1 ? 's' : ''} · ≈ ${estimateMinutes(template, exercisesById)} min</span>
+          </span>
+          ${icon('edit', { size: 19, className: 'cv-chevron' })}
+        </a>
+        <div class="cv-prog-move">
+          <button type="button" class="cv-prog-arrow" data-move="${index}" data-dir="-1" aria-label="Monter ${escapeHtml(template.name)}" ${index === 0 ? 'disabled' : ''}>${icon('chevronDown', { size: 18, strokeWidth: 2.2, className: 'is-up' })}</button>
+          <button type="button" class="cv-prog-arrow" data-move="${index}" data-dir="1" aria-label="Descendre ${escapeHtml(template.name)}" ${index === templates.length - 1 ? 'disabled' : ''}>${icon('chevronDown', { size: 18, strokeWidth: 2.2 })}</button>
+        </div>
+      </div>`,
+    )
+    .join('');
 
-function sessionAccordion(template, exercisesById, index) {
-  return `<details class="program-accordion" ${index === 0 ? 'open' : ''}>
-    <summary>
-      <span class="session-code">${escapeHtml(template.code)}</span>
-      <span class="program-accordion-summary-main">
-        <h3>Séance ${escapeHtml(template.code)} — ${escapeHtml(template.name)}</h3>
-        <p>${escapeHtml(template.focus.join(' · '))} · ${template.exerciseIds.length} exercices</p>
-      </span>
-      <span class="chevron-down">${icon('chevronDown', { size: 17 })}</span>
-    </summary>
-    <div class="program-accordion-body">
-      <div class="program-note"><strong>Échauffement.</strong> ${escapeHtml(template.warmup)}</div>
-      ${template.exerciseIds
-        .map((id, exerciseIndex) => {
-          const exercise = exercisesById[id];
-          if (!exercise) return '';
-          return `<div class="program-exercise-block">
-            <div class="program-exercise-block-top">
-              <span class="program-exercise-block-name"><span style="color:var(--muted-dim);font-variant-numeric:tabular-nums;margin-right:6px">${String(
-                exerciseIndex + 1,
-              ).padStart(2, '0')}</span>${escapeHtml(exercise.name)}</span>
-              <span class="program-exercise-block-target">${escapeHtml(
-                setsRepsLabel(exercise),
-              )}</span>
-            </div>
-            <p class="program-exercise-block-cue">${escapeHtml(exercise.cue)}</p>
-            <div class="program-exercise-block-meta">
-              <span>Repos ${escapeHtml(exercise.restLabel)}</span>
-              <span>${escapeHtml(exercise.setsMin === exercise.setsMax ? `${exercise.setsMin} séries` : `${exercise.setsMin} à ${exercise.setsMax} séries`)}</span>
-            </div>
-          </div>`;
-        })
-        .join('')}
-      <div class="program-note"><strong>À retenir.</strong> ${escapeHtml(template.note)}</div>
+  return `<section class="page-enter cv-planning cv-programme">
+    <header class="cv-plan-head">
+      <button type="button" class="cv-icon-plain" data-back aria-label="Retour">${icon('arrowLeft', { size: 26, strokeWidth: 2.2 })}</button>
+      <h1>Mon programme</h1>
+    </header>
+    <p class="cv-prog-intro">Tes séances, dans l’ordre de la rotation : l’accueil te propose toujours la suivante.</p>
+
+    <div class="cv-session-list">
+      ${cards || '<section class="cv-plan-card"><p class="cv-plan-note" style="margin:0">Aucune séance pour l’instant. Crée la première !</p></section>'}
     </div>
-  </details>`;
+
+    <a class="cv-cta cv-prog-new" href="#/seance/new">${icon('plus', { size: 20, strokeWidth: 2.4 })} Nouvelle séance</a>
+
+    <section class="cv-plan-card cv-prog-tips">
+      <div class="cv-plan-card-head"><h2>Pour bien progresser</h2></div>
+      ${PROGRAM_META.principles
+        .map((p) => `<div class="cv-prog-tip"><strong>${escapeHtml(p.title)}</strong><p>${escapeHtml(p.text)}</p></div>`)
+        .join('')}
+    </section>
+
+    <button type="button" class="text-button cv-friend-delete cv-prog-restore" data-restore>Rétablir les séances d’origine</button>
+  </section>`;
 }
 
 export async function renderProgramme() {
   const { templatesById, exercisesById } = await getProgram();
-  const sessions = ['A', 'B', 'C'].map((id) => templatesById[id]).filter(Boolean);
-  const weekdays = ['Lundi', 'Mercredi', 'Vendredi'];
+  let templates = orderedTemplates(templatesById);
 
-  const html = `<section class="page-enter">
-    <header class="back-header">
-      <a class="back-link" href="#/settings" aria-label="Retour aux paramètres">${icon(
-        'arrowLeft',
-        { size: 18 },
-      )}</a>
-      <span class="back-title">Paramètres</span>
-    </header>
-
-    <div class="program-hero">
-      <p class="eyebrow">Programme intégré</p>
-      <h1>${escapeHtml(PROGRAM_META.title.replace('Programme ', ''))}</h1>
-      <p style="color:var(--accent);font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-top:4px">${escapeHtml(
-        PROGRAM_META.subtitle,
-      )}</p>
-      <p>${escapeHtml(PROGRAM_META.intro)}</p>
-      <div class="program-hero-meta">
-        <span class="meta-pill">${icon('calendar', { size: 13 })} ${escapeHtml(
-          PROGRAM_META.frequency,
-        )}</span>
-        <span class="meta-pill">${icon('clock', { size: 13 })} ${escapeHtml(
-          PROGRAM_META.duration,
-        )}</span>
-        <span class="meta-pill">${icon('repeat', { size: 13 })} Rotation A → B → C</span>
-      </div>
-    </div>
-
-    <div class="settings-section">
-      ${sectionHeading('Organisation', '<span class="section-link">3 séances</span>')}
-      <div class="card card-flat">
-        <div class="program-schedule">
-          ${sessions
-            .map(
-              (template, index) => `<div class="program-schedule-item">
-                <strong>Séance ${escapeHtml(template.code)}</strong>
-                <span>${weekdays[index]}</span>
-              </div>`,
-            )
-            .join('')}
-        </div>
-        <p class="program-note">Si tu t’entraînes 2 fois par semaine, continue simplement la rotation : Semaine 1 → A puis B ; Semaine 2 → C puis A ; Semaine 3 → B puis C.</p>
-      </div>
-    </div>
-
-    <div class="settings-section">
-      ${sectionHeading('Les séances')}
-      <div>
-        ${sessions.map((template, index) => sessionAccordion(template, exercisesById, index)).join('')}
-      </div>
-    </div>
-
-    <div class="settings-section">
-      ${sectionHeading('Règles de progression')}
-      <div class="card card-flat rules-list">
-        ${PROGRAM_META.principles
-          .map(
-            (principle) => `<div class="rule-item">
-              <span class="settings-row-icon">${icon('target', { size: 16 })}</span>
-              <div>
-                <div class="rule-item-title">${escapeHtml(principle.title)}</div>
-                <p>${escapeHtml(principle.text)}</p>
-              </div>
-            </div>`,
-          )
-          .join('')}
-      </div>
-    </div>
-
-    <div class="settings-section">
-      ${sectionHeading('Démarrage & sécurité')}
-      <div class="card card-flat rules-list">
-        ${PROGRAM_META.safety
-          .map(
-            (line) => `<div class="rule-item">
-              <span class="settings-row-icon">${icon('shield', { size: 16 })}</span>
-              <p style="color:var(--muted)">${escapeHtml(line)}</p>
-            </div>`,
-          )
-          .join('')}
-      </div>
-    </div>
-
-    <div class="settings-section">
-      ${sectionHeading('Repères pour bien progresser')}
-      <div class="card card-flat">
-        <p style="color:var(--muted);font-size:11px;line-height:1.6">${escapeHtml(
-          PROGRAM_META.closing,
-        )}</p>
-        <p style="margin-top:9px;color:var(--muted);font-size:11px;line-height:1.6">${escapeHtml(
-          PROGRAM_META.cardio,
-        )}</p>
-      </div>
-    </div>
-
-    <p style="margin:26px 4px 0;color:var(--muted-dim);font-size:9.5px;line-height:1.6;text-align:center">Source : ${escapeHtml(
-      PROGRAM_META.source,
-    )}<br />Aucun exercice ni consigne n’a été ajouté ou modifié par l’application.</p>
-
-    <div class="home-footer">
-      ${icon('dumbbell', { size: 13 })}
-      <span>Track · Improve · Repeat</span>
-    </div>
-  </section>`;
-
-  return { html };
+  return {
+    html: pageHtml(templates, exercisesById),
+    mount(view) {
+      const controller = new AbortController();
+      view.addEventListener(
+        'click',
+        async (event) => {
+          const button = event.target.closest('button');
+          if (!button) return;
+          if (button.matches('[data-back]')) goBack('settings');
+          else if (button.dataset.move !== undefined) {
+            const from = Number(button.dataset.move);
+            const to = from + Number(button.dataset.dir);
+            if (to < 0 || to >= templates.length) return;
+            const ids = templates.map((t) => t.id);
+            [ids[from], ids[to]] = [ids[to], ids[from]];
+            await reorderTemplates(ids);
+            const program = await getProgram();
+            templates = orderedTemplates(program.templatesById);
+            view.innerHTML = pageHtml(templates, program.exercisesById);
+          } else if (button.matches('[data-restore]')) {
+            const ok = await confirmDialog({
+              title: 'Rétablir les séances d’origine ?',
+              message: 'Les 3 séances du programme Full Body sont remises comme au départ. Tes séances créées et ton historique sont conservés.',
+              confirmLabel: 'Rétablir',
+              cancelLabel: 'Annuler',
+              iconName: 'reset',
+            });
+            if (!ok) return;
+            await restoreDefaultProgram();
+            toast('Séances d’origine rétablies.', { tone: 'success' });
+            navigate('programme', '', { replace: true });
+          }
+        },
+        { signal: controller.signal },
+      );
+      return () => controller.abort();
+    },
+  };
 }

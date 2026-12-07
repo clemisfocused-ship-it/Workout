@@ -322,8 +322,8 @@ function appSection() {
       <button type="button" class="settings-row" data-action="open-programme">
         <span class="settings-row-icon">${icon('dumbbell', { size: 17 })}</span>
         <span class="settings-row-main">
-          <span class="settings-row-title">Programme intégré</span>
-          <span class="settings-row-sub">Full Body · 3 séances en rotation.</span>
+          <span class="settings-row-title">Mon programme</span>
+          <span class="settings-row-sub">Crée, modifie et réorganise tes séances.</span>
         </span>
         ${icon('chevronRight', { size: 15, className: 'chevron' })}
       </button>

@@ -12,6 +12,7 @@ import { renderWorkout } from './pages/workout.js';
 import { renderProgramme } from './pages/programme.js';
 import { renderPlanning } from './pages/planning.js';
 import { renderFriends } from './pages/friends.js';
+import { renderSessionEditor } from './pages/session-editor.js';
 
 const TABS = [
   { id: 'home', label: 'Accueil', icon: 'home', iconActive: 'homeFilled', href: '#/home' },
@@ -29,6 +30,7 @@ const ROUTE_TITLES = {
   programme: 'Programme · WORKOUT',
   planning: 'Planning · WORKOUT',
   friends: 'Amis · WORKOUT',
+  seance: 'Séance · WORKOUT',
 };
 
 let currentCleanup = null;
@@ -65,7 +67,7 @@ function setActiveTab(activeId) {
 }
 
 function resolveRoute(route) {
-  const valid = ['home', 'history', 'progress', 'settings', 'workout', 'programme', 'planning', 'friends'];
+  const valid = ['home', 'history', 'progress', 'settings', 'workout', 'programme', 'planning', 'friends', 'seance'];
   if (!valid.includes(route.name)) return { ...route, name: 'home', id: null };
   return route;
 }
@@ -114,6 +116,12 @@ async function resolvePage(route) {
         ...(await renderPlanning()),
         activeTab: 'settings',
         title: ROUTE_TITLES.planning,
+      };
+    case 'seance':
+      return {
+        ...(await renderSessionEditor(route.id)),
+        activeTab: 'settings',
+        title: ROUTE_TITLES.seance,
       };
     case 'friends':
       return {

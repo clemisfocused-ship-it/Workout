@@ -169,14 +169,11 @@ export async function initDatabase() {
 }
 
 export async function seedProgram(force = false) {
+  // Le programme intégré n'est posé qu'à la première installation (ou sur
+  // demande) : ensuite, l'utilisateur crée et modifie ses propres séances.
   const currentVersion = await getSetting('programVersion');
-  const dbExercises = await getAllFrom(STORES.exercises);
   const dbTemplates = await getAllFrom(STORES.templates);
-  const needsSeed =
-    force ||
-    currentVersion !== PROGRAM_VERSION ||
-    dbExercises.length !== EXERCISES.length ||
-    dbTemplates.length !== TEMPLATES.length;
+  const needsSeed = force || currentVersion === undefined || currentVersion === null || !dbTemplates.length;
 
   if (!needsSeed) return false;
 
@@ -188,7 +185,7 @@ export async function seedProgram(force = false) {
   const exerciseStore = tx.objectStore(STORES.exercises);
   const templateStore = tx.objectStore(STORES.templates);
   for (const exercise of EXERCISES) exerciseStore.put(exercise);
-  for (const template of TEMPLATES) templateStore.put(template);
+  TEMPLATES.forEach((template, index) => templateStore.put({ ...template, order: index }));
   tx.objectStore(STORES.settings).put({
     key: 'programVersion',
     value: PROGRAM_VERSION,
@@ -205,6 +202,62 @@ export async function getProgram() {
   const exercisesById = Object.fromEntries(exercises.map((e) => [e.id, e]));
   const templatesById = Object.fromEntries(templates.map((t) => [t.id, t]));
   return { exercises, templates, exercisesById, templatesById };
+}
+
+/* --------------------------------------------------------------------------
+ * Éditeur de programme
+ * ------------------------------------------------------------------------ */
+
+/** Enregistre une séance et les exercices créés ou modifiés avec elle. */
+export async function saveTemplate(template, exercises = []) {
+  const db = await openDatabase();
+  const tx = db.transaction([STORES.templates, STORES.exercises], 'readwrite');
+  const exerciseStore = tx.objectStore(STORES.exercises);
+  for (const exercise of exercises) exerciseStore.put(exercise);
+  tx.objectStore(STORES.templates).put(template);
+  await transactionDone(tx);
+  return template;
+}
+
+export async function deleteTemplate(id) {
+  const db = await openDatabase();
+  const tx = db.transaction([STORES.templates], 'readwrite');
+  tx.objectStore(STORES.templates).delete(id);
+  await transactionDone(tx);
+}
+
+/** Nouvel ordre de rotation (liste d'identifiants). */
+export async function reorderTemplates(ids) {
+  const db = await openDatabase();
+  const tx = db.transaction([STORES.templates], 'readwrite');
+  const store = tx.objectStore(STORES.templates);
+  const all = await new Promise((resolve, reject) => {
+    const request = store.getAll();
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = () => reject(request.error);
+  });
+  const byId = Object.fromEntries(all.map((t) => [t.id, t]));
+  ids.forEach((id, index) => {
+    if (byId[id]) store.put({ ...byId[id], order: index });
+  });
+  await transactionDone(tx);
+}
+
+/** Remet les séances d'origine ; les séances créées restent, après elles. */
+export async function restoreDefaultProgram() {
+  const templates = await getAllFrom(STORES.templates);
+  const defaultIds = new Set(TEMPLATES.map((t) => t.id));
+  const custom = templates.filter((t) => !defaultIds.has(t.id));
+  const db = await openDatabase();
+  const tx = db.transaction([STORES.templates, STORES.exercises], 'readwrite');
+  const templateStore = tx.objectStore(STORES.templates);
+  const exerciseStore = tx.objectStore(STORES.exercises);
+  for (const exercise of EXERCISES) exerciseStore.put(exercise);
+  TEMPLATES.forEach((template, index) => templateStore.put({ ...template, order: index }));
+  custom
+    .sort((a, b) => (a.order ?? 1000) - (b.order ?? 1000))
+    .forEach((template, index) => templateStore.put({ ...template, order: TEMPLATES.length + index }));
+  await transactionDone(tx);
 }
 
 /* --------------------------------------------------------------------------
@@ -426,6 +479,23 @@ export async function importAllData(backup) {
       typeof record.key === 'string' &&
       ['preferences', 'programVersion', 'profile'].includes(record.key),
   );
+
+  const isProgramRecord = (record) => isObject(record) && typeof record.id === 'string' && record.id.length < 80;
+  const templates = Array.isArray(backup.data.templates) ? backup.data.templates.filter(
+    (t) => isProgramRecord(t) && Array.isArray(t.exerciseIds) && typeof t.name === 'string',
+  ) : [];
+  const exercises = Array.isArray(backup.data.exercises) ? backup.data.exercises.filter(
+    (e) => isProgramRecord(e) && typeof e.name === 'string' && typeof e.tracking === 'string',
+  ) : [];
+  if (templates.length && exercises.length) {
+    const db = await openDatabase();
+    const ptx = db.transaction([STORES.templates, STORES.exercises], 'readwrite');
+    ptx.objectStore(STORES.templates).clear();
+    ptx.objectStore(STORES.exercises).clear();
+    for (const exercise of exercises) ptx.objectStore(STORES.exercises).put(exercise);
+    for (const template of templates) ptx.objectStore(STORES.templates).put(template);
+    await transactionDone(ptx);
+  }
 
   const previous = await getAllFrom(STORES.settings);
   const preserved = previous.filter(

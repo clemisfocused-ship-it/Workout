@@ -3,6 +3,7 @@
  * Un seul brouillon actif à la fois : il n'est remplacé qu'après confirmation.
  */
 
+import { estimateMinutes, orderedTemplates, templateGlyph, totalSets } from './templates.js';
 import {
   getActiveDraft,
   getAllSessions,
@@ -82,12 +83,12 @@ export async function requestStartWorkout(templateId, { onBeforeStart } = {}) {
       </div>
       <div class="exercise-fact">
         <span class="exercise-fact-icon">${icon('target', { size: 16 })}</span>
-        <span class="exercise-fact-value">${escapeHtml(template.focus[0])}</span>
-        <span class="exercise-fact-label">dominante</span>
+        <span class="exercise-fact-value">${template.focus?.length ? escapeHtml(template.focus[0]) : totalSets(template, exercisesById)}</span>
+        <span class="exercise-fact-label">${template.focus?.length ? 'dominante' : 'séries'}</span>
       </div>
       <div class="exercise-fact">
         <span class="exercise-fact-icon">${icon('clock', { size: 16 })}</span>
-        <span class="exercise-fact-value">60–85</span>
+        <span class="exercise-fact-value">≈ ${estimateMinutes(template, exercisesById)}</span>
         <span class="exercise-fact-label">minutes</span>
       </div>
     </div>
@@ -95,9 +96,7 @@ export async function requestStartWorkout(templateId, { onBeforeStart } = {}) {
     <div class="program-exercise-list" style="margin-top:0">
       ${exercisesHtml(template, exercisesById)}
     </div>
-    <div class="program-note">
-      ${escapeHtml(template.warmup)}
-    </div>
+    ${template.warmup ? `<div class="program-note">${escapeHtml(template.warmup)}</div>` : ''}
   `;
 
   const footer = `
@@ -110,7 +109,7 @@ export async function requestStartWorkout(templateId, { onBeforeStart } = {}) {
 
   const sheet = openSheet({
     title: template.name,
-    subtitle: template.focus.join(' · '),
+    subtitle: (template.focus || []).join(' · '),
     content,
     footer,
     onMount(wrapper, close) {
@@ -161,22 +160,16 @@ export async function requestStartWorkout(templateId, { onBeforeStart } = {}) {
   return sheet;
 }
 
-const PICKER_ICONS = ['dumbbell', 'pullup', 'lunge'];
 
 export async function openWorkoutPicker(sessions) {
   const { templatesById } = await getProgram();
-  const recommended = nextTemplateId(sessions);
+  const recommended = nextTemplateId(sessions, orderedTemplates(templatesById));
 
   const content = `
     <div class="cv-session-list cv-picker">
-      ${['A', 'B', 'C']
-        .map((id) => templatesById[id])
-        .filter(Boolean)
+      ${orderedTemplates(templatesById)
         .map((template, index) => {
-          const iconName = PICKER_ICONS[index] || 'dumbbell';
-          const glyph = iconName === 'dumbbell'
-            ? icon('dumbbell', { size: 40, filled: true })
-            : icon(iconName, { size: 34, strokeWidth: 2 });
+          const glyph = templateGlyph(template, index);
           const isRecommended = template.id === recommended;
           return `<button type="button" class="cv-session" data-pick="${template.id}" aria-label="${escapeHtml(template.name)}${isRecommended ? ', suivante' : ''}">
             <span class="cv-session-icon">${glyph}</span>

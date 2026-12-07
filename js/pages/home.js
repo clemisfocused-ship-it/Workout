@@ -29,6 +29,7 @@ import {
   toast,
 } from '../ui.js';
 import { navigate } from '../nav.js';
+import { orderedTemplates, templateGlyph } from '../templates.js';
 import { paintFriendAlerts, refreshFriendAlerts } from '../friend-alerts.js';
 import { openWorkoutPicker, requestStartWorkout } from '../start-workout.js';
 
@@ -51,7 +52,8 @@ export async function renderHome() {
   }
   const nextPlanned = nextPlannedSession(planning);
 
-  const recommendedId = nextTemplateId(sessions);
+  const templates = orderedTemplates(templatesById);
+  const recommendedId = nextTemplateId(sessions, templates);
   const lastSession = sessions[0] || null;
   const previousSame = lastSession
     ? getPreviousSessionForTemplate(sessions, lastSession.templateId, lastSession)
@@ -108,16 +110,10 @@ export async function renderHome() {
       </div>
     </a>`;
 
-  const SESSION_ICONS = ['dumbbell', 'pullup', 'lunge'];
-  const sessionCards = ['A', 'B', 'C']
-    .map((id) => templatesById[id])
-    .filter(Boolean)
+  const sessionCards = templates
     .map((template, index) => {
-      const iconName = SESSION_ICONS[index] || 'dumbbell';
-      const glyph = iconName === 'dumbbell'
-        ? icon('dumbbell', { size: 40, filled: true })
-        : icon(iconName, { size: 34, strokeWidth: 2 });
-      return `<button type="button" class="cv-session" data-start-session="${template.id}" aria-label="Séance ${template.code}, ${escapeHtml(template.name)}${template.id === recommendedId ? ', suivante' : ''}">
+      const glyph = templateGlyph(template, index);
+      return `<button type="button" class="cv-session" data-start-session="${escapeHtml(template.id)}" aria-label="${escapeHtml(template.name)}${template.id === recommendedId ? ', suivante' : ''}">
         <span class="cv-session-icon">${glyph}</span>
         <span class="cv-session-main">
           <span class="cv-session-name">${escapeHtml(template.name)}</span>
@@ -162,8 +158,14 @@ export async function renderHome() {
     ${resumeCard}
     ${lastSessionCard}
 
-    <h2 class="cv-section-title">Mes séances</h2>
-    <div class="cv-session-list">${sessionCards}</div>
+    <div class="cv-section-head">
+      <h2 class="cv-section-title">Mes séances</h2>
+      <div class="cv-section-actions">
+        <a class="cv-section-link" href="#/programme">Modifier</a>
+        <a class="cv-round-add" href="#/seance/new" aria-label="Nouvelle séance">${icon('plus', { size: 20, strokeWidth: 2.4 })}</a>
+      </div>
+    </div>
+    <div class="cv-session-list">${sessionCards || `<a class="cv-session cv-session-empty" href="#/programme"><span class="cv-session-icon">${icon('plus', { size: 30, strokeWidth: 2 })}</span><span class="cv-session-main"><span class="cv-session-name">Créer ma première séance</span><span class="cv-session-sub">Ton programme est vide</span></span></a>`}</div>
 
     <button type="button" class="cv-cta" data-open-picker>
       ${icon('play', { size: 20 })} Commencer un workout

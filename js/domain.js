@@ -305,10 +305,16 @@ export function getPreviousSessionForTemplate(sessions, templateId, beforeSessio
   );
 }
 
-export function nextTemplateId(sessions) {
-  if (!sessions.length) return 'A';
-  const map = { A: 'B', B: 'C', C: 'A' };
-  return map[sessions[0].templateId] || 'A';
+/** Séance suivante de la rotation (templates dans l'ordre du programme). */
+export function nextTemplateId(sessions, templates = []) {
+  const ids = templates.map((t) => t.id);
+  if (!ids.length) {
+    if (!sessions.length) return 'A';
+    return { A: 'B', B: 'C', C: 'A' }[sessions[0].templateId] || 'A';
+  }
+  if (!sessions.length) return ids[0];
+  const index = ids.indexOf(sessions[0].templateId);
+  return index < 0 ? ids[0] : ids[(index + 1) % ids.length];
 }
 
 /* --------------------------------------------------------------------------

@@ -205,10 +205,11 @@ export async function syncPlanningAfterSession() {
     const [{ getPreferences, updatePreferences, getAllSessions, getProgram }, { nextTemplateId }] =
       await Promise.all([import('./db.js'), import('./domain.js')]);
     const [prefs, sessions, program] = await Promise.all([getPreferences(), getAllSessions(), getProgram()]);
-    const template = program.templatesById[nextTemplateId(sessions)];
+    const { orderedTemplates } = await import('./templates.js');
+    const template = program.templatesById[nextTemplateId(sessions, orderedTemplates(program.templatesById))];
     const planning = normalizePlanning({
       ...prefs.notifications,
-      nextLabel: template ? `Séance ${template.code} — ${template.name}` : '',
+      nextLabel: template ? template.name : '',
       lastSessionDate: sessions[0] ? dateKey(new Date(sessions[0].finishedAt)) : '',
     });
     await updatePreferences({ notifications: planning });

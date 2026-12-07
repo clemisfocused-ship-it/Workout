@@ -1,3 +1,4 @@
+import { orderedTemplates } from '../templates.js';
 import { getAllSessions, getProgram } from '../db.js';
 import {
   chartSeries,
@@ -117,7 +118,7 @@ function statCards(exercise, stats) {
 
 function groupsFromRecords(records, templates, exercisesById) {
   const groups = [];
-  for (const template of ['A', 'B', 'C'].map((id) => templates[id]).filter(Boolean)) {
+  for (const template of orderedTemplates(templates)) {
     const rows = records.filter((record) =>
       template.exerciseIds.includes(record.exercise.id),
     );
@@ -133,9 +134,7 @@ function recordsHtml(groups, selectedId) {
     ${groups
       .map(
         (group) => `<div class="records-group">
-          <div class="records-group-label"><span class="code">${escapeHtml(
-            group.template.code,
-          )}</span> ${escapeHtml(group.template.name)}</div>
+          <div class="records-group-label">${escapeHtml(group.template.name)}</div>
           <div class="records-group-list">
             ${group.rows
               .map(
@@ -320,15 +319,11 @@ export async function renderProgress() {
       }
 
       function openExercisePicker() {
-        const groupsForPicker = ['A', 'B', 'C']
-          .map((id) => templatesById[id])
-          .filter(Boolean);
+        const groupsForPicker = orderedTemplates(templatesById);
         const contentHtmlSheet = groupsForPicker
           .map(
             (template) => `<div class="picker-group">
-              <p class="picker-group-label">Séance ${template.code} · ${escapeHtml(
-                template.name,
-              )}</p>
+              <p class="picker-group-label">${escapeHtml(template.name)}</p>
               <div class="picker-list">
                 ${template.exerciseIds
                   .map((id) => exercisesById[id])
