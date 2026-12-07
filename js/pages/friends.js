@@ -18,7 +18,8 @@ import {
   signUp,
   syncMyProfile,
 } from '../social.js';
-import { confirmDialog, escapeHtml, icon, toast } from '../ui.js';
+import { confirmDialog, escapeHtml, icon, openSheet, toast } from '../ui.js';
+import { profileViewHtml } from '../profile-view.js';
 
 const REQUEST_MESSAGES = {
   sent: ['Demande envoyée.', 'success'],
@@ -59,15 +60,16 @@ function statLine(p) {
 
 function friendRow(entry, actions = '') {
   const p = entry.profile || { name: '', quote: '', photo: null };
-  return `<div class="cv-friend">
+  const friend = entry.status === 'accepted';
+  const tag = friend ? 'button' : 'div';
+  return `<${tag} ${friend ? `type="button" data-open-friend="${entry.id}" aria-label="Voir le profil de ${escapeHtml(p.name || 'cet ami')}"` : ''} class="cv-friend ${friend ? 'is-link' : ''}">
     ${avatarHtml({ name: p.name, photo: p.photo }, 52)}
     <div class="cv-friend-main">
       <strong>${escapeHtml(p.name || 'Ami sans pseudo')}</strong>
-      ${p.quote ? `<span class="cv-friend-quote">« ${escapeHtml(p.quote)} »</span>` : ''}
-      ${entry.status === 'accepted' ? `<span class="cv-friend-stats">${escapeHtml(statLine(p))}</span>` : ''}
+      ${friend ? `<span class="cv-friend-stats">${escapeHtml(statLine(p))}</span>` : p.quote ? `<span class="cv-friend-quote">« ${escapeHtml(p.quote)} »</span>` : ''}
     </div>
-    ${actions}
-  </div>`;
+    ${friend ? icon('chevronRight', { size: 20, strokeWidth: 2.2, className: 'cv-chevron' }) : actions}
+  </${tag}>`;
 }
 
 function signedInHtml(state) {
@@ -114,9 +116,7 @@ function signedInHtml(state) {
       <div class="cv-plan-card-head"><h2>Mes amis</h2><span>${friends.length}</span></div>
       ${
         friends.length
-          ? friends
-              .map((e) => friendRow(e, `<button type="button" class="cv-plan-remove" data-unfriend="${e.id}" aria-label="Retirer cet ami">${icon('x', { size: 16 })}</button>`))
-              .join('')
+          ? friends.map((e) => friendRow(e)).join('')
           : '<p class="cv-plan-note" style="margin:0">Aucun ami pour l’instant. Échange ton code avec quelqu’un pour commencer.</p>'
       }
     </section>
@@ -270,6 +270,33 @@ export async function renderFriends() {
             state.lists = await loadFriends().catch(() => state.lists);
             refresh();
             refreshFriendAlerts();
+          } else if (target.dataset.openFriend) {
+            const entry = state.lists.friends.find((e) => String(e.id) === target.dataset.openFriend);
+            if (!entry?.profile) return;
+            openSheet({
+              title: 'Profil',
+              className: 'cv-pf-sheet',
+              content: profileViewHtml(entry.profile, { avatar: avatarHtml(entry.profile, 104) }),
+              footer: `<button type="button" class="text-button cv-friend-delete" data-unfriend="${entry.id}">Retirer cet ami</button>`,
+              onMount(wrapper, close) {
+                wrapper.querySelector('[data-unfriend]')?.addEventListener('click', async () => {
+                  close();
+                  await new Promise((resolve) => window.setTimeout(resolve, 280));
+                  const ok = await confirmDialog({
+                    title: 'Retirer cet ami ?',
+                    message: 'Vous ne verrez plus vos profils respectifs.',
+                    confirmLabel: 'Retirer',
+                    cancelLabel: 'Annuler',
+                    danger: true,
+                    iconName: 'x',
+                  });
+                  if (!ok) return;
+                  await run(() => removeFriendship(entry.id));
+                  state.lists = await loadFriends().catch(() => state.lists);
+                  refresh();
+                });
+              },
+            });
           } else if (target.dataset.unfriend) {
             const ok = await confirmDialog({
               title: 'Retirer cet ami ?',

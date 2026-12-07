@@ -268,7 +268,7 @@ export async function updatePreferences(patch) {
  * Profil (photo, nom, citation)
  * ------------------------------------------------------------------------ */
 
-export const DEFAULT_PROFILE = { name: '', quote: '', photo: null };
+export const DEFAULT_PROFILE = { name: '', quote: '', photo: null, banner: null };
 
 export async function getProfile() {
   return { ...DEFAULT_PROFILE, ...((await getSetting('profile')) || {}) };
@@ -279,6 +279,7 @@ export async function saveProfile(profile) {
     name: String(profile.name || '').trim().slice(0, 40),
     quote: String(profile.quote || '').trim().slice(0, 240),
     photo: typeof profile.photo === 'string' && profile.photo.startsWith('data:image/') ? profile.photo : null,
+    banner: typeof profile.banner === 'string' && profile.banner.startsWith('data:image/') ? profile.banner : null,
     updatedAt: new Date().toISOString(),
   };
   await setSetting('profile', clean);

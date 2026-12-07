@@ -131,7 +131,7 @@ export async function deleteAccount() {
   writeSession(null);
 }
 
-const PROFILE_FIELDS = 'id,friend_code,name,quote,photo,total_sessions,total_seconds,total_sets';
+const PROFILE_FIELDS = 'id,friend_code,name,quote,photo,banner,total_sessions,total_seconds,total_sets,week_sessions,records,recent';
 
 export async function getMyProfile() {
   const user = getSocialUser();
@@ -139,8 +139,8 @@ export async function getMyProfile() {
   return rows?.[0] || null;
 }
 
-/** Réduit la photo (144 px) pour le partage. */
-function shrinkPhoto(dataUrl, target = 144) {
+/** Réduit une image (photo 144 px, bannière 750 × 250) pour le partage. */
+function shrinkPhoto(dataUrl, width = 144, height = width) {
   return new Promise((resolve) => {
     if (!dataUrl) {
       resolve(null);
@@ -149,10 +149,10 @@ function shrinkPhoto(dataUrl, target = 144) {
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      canvas.width = target;
-      canvas.height = target;
-      canvas.getContext('2d').drawImage(img, 0, 0, target, target);
-      resolve(canvas.toDataURL('image/jpeg', 0.8));
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', width > 300 ? 0.72 : 0.8));
     };
     img.onerror = () => resolve(null);
     img.src = dataUrl;
@@ -163,12 +163,14 @@ function shrinkPhoto(dataUrl, target = 144) {
 export async function syncMyProfile() {
   const user = getSocialUser();
   if (!user) return;
-  const [{ getProfile, getAllSessions }, { totalLifetimeStats }] = await Promise.all([
+  const [{ getProfile, getAllSessions }, { totalLifetimeStats }, { summarizeSessions }] = await Promise.all([
     import('./db.js'),
     import('./domain.js'),
+    import('./profile-view.js'),
   ]);
   const [profile, sessions] = await Promise.all([getProfile(), getAllSessions()]);
   const totals = totalLifetimeStats(sessions);
+  const summary = summarizeSessions(sessions);
   await authed(`/rest/v1/profiles?id=eq.${user.id}`, {
     method: 'PATCH',
     body: {
@@ -178,6 +180,10 @@ export async function syncMyProfile() {
       total_sessions: totals.sessions,
       total_seconds: Math.round(totals.timeSec),
       total_sets: totals.sets,
+      banner: await shrinkPhoto(profile.banner, 750, 250),
+      week_sessions: summary.week,
+      records: summary.records,
+      recent: summary.recent,
       updated_at: new Date().toISOString(),
     },
     headers: { Prefer: 'return=minimal' },

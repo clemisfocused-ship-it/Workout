@@ -2147,3 +2147,257 @@ html, body {
   background: #ff3b30;
   color: #fff;
 }
+
+/* Fiche profil complète */
+.cv-pf-sheet .sheet-body {
+  padding-top: 0;
+}
+
+.cv-pf {
+  display: flex;
+  flex-direction: column;
+}
+
+.cv-pf-banner {
+  aspect-ratio: 3 / 1;
+  margin: 0 -6px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--cv-field);
+}
+
+.cv-pf-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cv-pf-id {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.cv-pf.has-banner .cv-pf-id {
+  margin-top: -56px;
+}
+
+.cv-pf-avatar {
+  padding: 4px;
+  border-radius: 50%;
+  background: #121214;
+}
+
+.cv-pf-avatar .cv-avatar {
+  border: 0;
+}
+
+.cv-pf-name {
+  margin-top: 10px;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.cv-pf-quote {
+  margin: 8px 10px 0;
+  color: #d0d0d5;
+  font-size: 15.5px;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.cv-pf-empty {
+  margin-top: 8px;
+  color: #8e8e93;
+  font-size: 14px;
+}
+
+.cv-pf-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 20px;
+  padding: 16px 4px;
+  border-radius: var(--cv-radius);
+  background: var(--cv-card);
+  text-align: center;
+}
+
+.cv-pf-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cv-pf-stats div + div {
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.cv-pf-stats strong {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.cv-pf-stats span {
+  color: #a8a8ad;
+  font-size: 12.5px;
+}
+
+.cv-pf-block {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border-radius: var(--cv-radius);
+  background: var(--cv-card);
+}
+
+.cv-pf-block h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.cv-pf-block h4 .icon {
+  color: rgb(var(--accent-rgb));
+}
+
+.cv-pf-records,
+.cv-pf-recent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cv-pf-records li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  font-size: 15px;
+}
+
+.cv-pf-records li + li,
+.cv-pf-recent li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.cv-pf-records span {
+  overflow: hidden;
+  color: #d8d8dc;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cv-pf-records strong {
+  flex: none;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.cv-pf-records em {
+  color: #a8a8ad;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 550;
+}
+
+.cv-pf-recent li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 0;
+}
+
+.cv-pf-recent-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--cv-field);
+  color: #fff;
+}
+
+.cv-pf-recent-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cv-pf-recent-main strong {
+  overflow: hidden;
+  font-size: 15.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cv-pf-recent-main span {
+  color: #a8a8ad;
+  font-size: 13px;
+}
+
+.cv-pf-none {
+  margin: 6px 0 2px;
+  color: #8e8e93;
+  font-size: 14px;
+}
+
+.cv-pf-sheet .sheet-footer {
+  justify-content: center;
+}
+
+/* Bannière importée */
+.cv-banner-edit {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 1;
+  overflow: hidden;
+  border: 1.5px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  background: var(--cv-field);
+  color: #8e8e93;
+  font-size: 14px;
+}
+
+.cv-banner-edit.has-image {
+  border: 0;
+}
+
+.cv-banner-edit img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cv-banner-actions {
+  margin: 12px 0 18px;
+}
+
+/* Ligne d'ami cliquable */
+.cv-friend.is-link {
+  width: 100%;
+  color: inherit;
+  text-align: left;
+}
+
+.cv-friend.is-link .cv-chevron {
+  flex: none;
+  color: #6f6f74;
+}
+
+/* Suppression du compte : présente mais discrète */
+.cv-friend-delete {
+  color: #6f6f74;
+  font-size: 13.5px;
+  font-weight: 550;
+}
