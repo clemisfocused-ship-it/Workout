@@ -159,7 +159,6 @@ export async function renderHome() {
     </a>
     </div>
 
-    <div data-friend-alert></div>
     ${resumeCard}
     ${lastSessionCard}
 

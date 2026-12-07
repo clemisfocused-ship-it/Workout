@@ -4,7 +4,7 @@
  */
 
 const CACHE_PREFIX = 'workout-';
-const CACHE_VERSION = 'v3.3.0-charte';
+const CACHE_VERSION = 'v3.3.1-charte';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
 const PRECACHE = [

@@ -2116,34 +2116,34 @@ html, body {
   display: none;
 }
 
-.cv-friend-alert {
-  display: flex;
+/* Bouton Amis et photo : même taille, même ligne */
+.cv-head-actions {
   align-items: center;
-  gap: 14px;
-  margin-bottom: 14px;
-  padding: 14px 16px;
-  border-radius: var(--cv-radius);
-  background: var(--cv-card);
+  margin-top: -4px;
+}
+
+.cv-head-actions .cv-friends-button,
+.cv-head-actions .cv-avatar-button {
+  width: 46px;
+  height: 46px;
+  margin: 0;
+}
+
+.cv-head-actions .cv-avatar-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.cv-head-actions .cv-avatar {
+  --avatar-size: 46px !important;
+}
+
+.cv-friends-button {
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+}
+
+.cv-badge {
+  background: #ff3b30;
   color: #fff;
-}
-
-.cv-friend-alert-icon {
-  color: rgb(var(--accent-rgb));
-}
-
-.cv-friend-alert-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.cv-friend-alert-text strong {
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.cv-friend-alert-text span {
-  color: #a8a8ad;
-  font-size: 13.5px;
 }
