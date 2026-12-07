@@ -1948,8 +1948,27 @@ html, body, * {
   background: transparent;
 }
 
-html, body {
-  overflow-x: hidden;
+/* Pas de défilement horizontal, sans transformer la page en zone de défilement
+   (overflow: hidden sur html + body casse la barre fixe sur iPhone). */
+html {
+  overscroll-behavior: none;
+}
+
+.app-shell {
+  overflow-x: clip;
+}
+
+/* Bande opaque sous l'heure et la batterie : le contenu ne passe plus derrière */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  background: var(--bg);
+  pointer-events: none;
+  z-index: 40;
 }
 
 /* Amis */
