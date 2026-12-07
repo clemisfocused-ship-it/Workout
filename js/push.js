@@ -185,7 +185,7 @@ async function sendSubscription(subscription, schedule) {
 }
 
 /** Demande la permission puis crée l'abonnement (doit partir d'un clic). */
-export async function enableNotifications(schedule) {
+export async function enableNotifications(schedule, { reminders = true } = {}) {
   const env = pushEnvironment();
   if (!env.configured) {
     throw new PushError(
@@ -255,7 +255,7 @@ export async function enableNotifications(schedule) {
   }
 
   try {
-    await sendSubscription(subscription, { ...schedule, enabled: true });
+    await sendSubscription(subscription, { ...schedule, enabled: reminders });
   } catch (error) {
     // Évite un abonnement local orphelin si le serveur n'a pas pu l'enregistrer.
     try {
@@ -316,4 +316,39 @@ export async function checkPushServer() {
   } catch (error) {
     return { ok: false, configured: true, error: error.message };
   }
+}
+
+/* Alertes « amis » : le serveur vérifie lui-même l'identité auprès de Supabase. */
+
+async function accountContext() {
+  if (!isPushConfigured()) return null;
+  const { getAccessToken } = await import('./social.js');
+  const accessToken = await getAccessToken();
+  return accessToken ? { accessToken } : null;
+}
+
+/** Associe cet appareil à mon compte pour recevoir les demandes d'ami. */
+export async function linkAccount() {
+  const [context, subscription] = await Promise.all([accountContext(), getExistingSubscription()]);
+  if (!context || !subscription) return;
+  await apiFetch('/api/link-account', {
+    method: 'POST',
+    body: JSON.stringify({ ...context, endpoint: subscription.endpoint }),
+  });
+}
+
+export async function unlinkAccount() {
+  const subscription = await getExistingSubscription();
+  if (!subscription || !isPushConfigured()) return;
+  await apiFetch('/api/link-account', {
+    method: 'POST',
+    body: JSON.stringify({ endpoint: subscription.endpoint, unlink: true }),
+  });
+}
+
+/** Après une demande ou une acceptation : prévient l'autre personne. */
+export async function notifyFriends() {
+  const context = await accountContext();
+  if (!context) return;
+  await apiFetch('/api/friend-event', { method: 'POST', body: JSON.stringify(context) });
 }

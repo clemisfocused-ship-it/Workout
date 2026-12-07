@@ -212,6 +212,8 @@ async function boot() {
     }
     await renderRoute();
     import('./social.js').then((m) => m.syncIfSignedIn()).catch(() => {});
+    import('./friend-alerts.js').then((m) => m.startFriendAlerts()).catch(() => {});
+    import('./push.js').then((m) => m.linkAccount()).catch(() => {});
     window.addEventListener('hashchange', renderRoute);
     if ('serviceWorker' in navigator && window.isSecureContext) {
       // Enregistré après le premier rendu, sans bloquer l'application.

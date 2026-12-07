@@ -53,6 +53,7 @@ const PATHS = {
     '<circle cx="13.2" cy="4.2" r="2.1" fill="currentColor" stroke="none"/><path d="M12.6 7.6 10.8 13" stroke-width="2.6"/><path d="M12.4 8.6 16.6 11.2M12.2 8.8 8.4 10.4" stroke-width="2"/><path d="M10.8 13 15.6 15.2 16.4 20.6M10.8 13 6.2 17.8 3 18.4" stroke-width="2.4"/>',
   kettlebell:
     '<path d="M2.5 5h19"/><path d="M4.5 3v4M19.5 3v4"/><circle cx="12" cy="9.3" r="1.7"/><path d="M8 5.2 10.2 12h3.6L16 5.2"/><path d="M10.2 12 9.4 20.5M13.8 12l.8 8.5"/>',
+  users: '<circle cx="9" cy="8.5" r="3.6"/><path d="M2.5 20c1-3.5 3.5-5.3 6.5-5.3s5.5 1.8 6.5 5.3"/><path d="M15.5 5.2a3.6 3.6 0 0 1 0 6.6"/><path d="M18 15.1c1.8.8 3 2.5 3.5 4.9"/>',
   user: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.2-3.8 4-5.8 7.5-5.8s6.3 2 7.5 5.8"/>',
   rotateCw: '<path d="M20 11.5A8 8 0 1 1 17.7 6"/><path d="M20 3.5V9h-5.5"/>',
   arrowUpRight: '<path d="M7 17 17 7"/><path d="M8.5 7H17v8.5"/>',

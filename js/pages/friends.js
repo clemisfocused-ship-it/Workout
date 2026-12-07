@@ -1,6 +1,9 @@
 import { avatarHtml } from '../profile.js';
 import { compactDuration } from '../format.js';
 import { goBack } from '../nav.js';
+import { refreshFriendAlerts } from '../friend-alerts.js';
+import { getPreferences } from '../db.js';
+import { enableNotifications, getPushState, linkAccount, notifyFriends, unlinkAccount } from '../push.js';
 import {
   acceptFriend,
   deleteAccount,
@@ -79,6 +82,15 @@ function signedInHtml(state) {
         <button type="button" class="cv-friend-code" data-copy-code aria-label="Copier mon code ami">${escapeHtml(me.friend_code)} ${icon('share', { size: 15 })}</button>
       </div>
     </section>
+    ${
+      state.canAlert
+        ? `<section class="cv-plan-card">
+            <div class="cv-plan-card-head"><h2>Alertes sur cet appareil</h2></div>
+            <p class="cv-plan-note" style="margin:0 0 14px">Reçois une notification quand quelqu’un te demande en ami.</p>
+            <button type="button" class="button button-primary button-block" data-enable-alerts>${icon('bell', { size: 17 })} Activer</button>
+          </section>`
+        : ''
+    }
     <section class="cv-plan-card">
       <div class="cv-plan-card-head"><h2>Ajouter un ami</h2></div>
       <form class="cv-friend-add" data-add-form>
@@ -129,10 +141,10 @@ function pageHtml(state) {
     body = '<section class="cv-plan-card"><p class="cv-plan-note" style="margin:0">Le système d’amis n’est pas encore configuré.</p></section>';
   } else if (!getSocialUser()) {
     body = authCard(state);
-  } else if (state.loading) {
-    body = '<section class="cv-plan-card"><p class="cv-plan-note" style="margin:0">Chargement…</p></section>';
   } else if (state.loadError) {
-    body = `<section class="cv-plan-card"><p class="cv-friend-error">${escapeHtml(state.loadError)}</p><button type="button" class="button button-secondary button-small" data-refresh>Réessayer</button></section>`;
+    body = `<section class="cv-plan-card"><p class="cv-friend-error">${escapeHtml(state.loadError)}</p><div class="cv-friend-footer"><button type="button" class="button button-secondary button-small" data-refresh>Réessayer</button><button type="button" class="button button-secondary button-small" data-signout>Se déconnecter</button></div></section>`;
+  } else if (state.loading || !state.me || !state.lists) {
+    body = '<section class="cv-plan-card"><p class="cv-plan-note" style="margin:0">Chargement…</p></section>';
   } else {
     body = signedInHtml(state);
   }
@@ -161,6 +173,11 @@ export async function renderFriends() {
           await syncMyProfile();
           [state.me, state.lists] = await Promise.all([getMyProfile(), loadFriends()]);
           if (!state.me) throw new Error('Profil introuvable : le script SQL a-t-il bien été exécuté ?');
+          const push = await getPushState().catch(() => null);
+          state.canAlert = Boolean(push?.configured && push.supported && !push.needsInstall && push.permission !== 'denied' && !push.subscribed);
+          linkAccount().catch(() => {});
+          notifyFriends().catch(() => {});
+          refreshFriendAlerts();
         } catch (error) {
           state.loadError = error.message;
         }
@@ -214,6 +231,7 @@ export async function renderFriends() {
               const [message, tone] = REQUEST_MESSAGES[result] || ['Fait.', 'info'];
               toast(message, { tone });
               form.reset();
+              notifyFriends().catch(() => {});
               state.lists = await loadFriends().catch(() => state.lists);
               refresh();
             }
@@ -243,12 +261,15 @@ export async function renderFriends() {
             }
           } else if (target.dataset.accept) {
             await run(() => acceptFriend(target.dataset.accept), 'Ami ajouté !');
+            notifyFriends().catch(() => {});
             state.lists = await loadFriends().catch(() => state.lists);
             refresh();
+            refreshFriendAlerts();
           } else if (target.dataset.remove) {
             await run(() => removeFriendship(target.dataset.remove));
             state.lists = await loadFriends().catch(() => state.lists);
             refresh();
+            refreshFriendAlerts();
           } else if (target.dataset.unfriend) {
             const ok = await confirmDialog({
               title: 'Retirer cet ami ?',
@@ -262,9 +283,26 @@ export async function renderFriends() {
             await run(() => removeFriendship(target.dataset.unfriend));
             state.lists = await loadFriends().catch(() => state.lists);
             refresh();
+          } else if (target.matches('[data-enable-alerts]')) {
+            target.disabled = true;
+            try {
+              const prefs = await getPreferences();
+              await enableNotifications(prefs.notifications, { reminders: Boolean(prefs.notifications?.enabled) });
+              await linkAccount();
+              state.canAlert = false;
+              toast('Alertes activées.', { tone: 'success' });
+              refresh();
+            } catch (error) {
+              target.disabled = false;
+              toast(error.message, { tone: 'error' });
+            }
           } else if (target.matches('[data-signout]')) {
+            await unlinkAccount().catch(() => {});
             signOut();
             state.me = null;
+            state.lists = null;
+            state.loadError = '';
+            refreshFriendAlerts();
             refresh();
           } else if (target.matches('[data-delete-account]')) {
             const ok = await confirmDialog({

@@ -29,6 +29,7 @@ import {
   toast,
 } from '../ui.js';
 import { navigate } from '../nav.js';
+import { paintFriendAlerts, refreshFriendAlerts } from '../friend-alerts.js';
 import { openWorkoutPicker, requestStartWorkout } from '../start-workout.js';
 
 function sessionYearLabel(value) {
@@ -135,9 +136,15 @@ export async function renderHome() {
           draft ? 'Ta séance est en cours.' : 'Prêt à t’entraîner ?',
         )} <span aria-hidden="true">💪</span></p>
       </div>
-      <button type="button" class="cv-avatar-button" data-open-profile aria-label="Ouvrir mon profil">
-        ${avatarHtml(profile, 44)}
-      </button>
+      <div class="cv-head-actions">
+        <a class="cv-friends-button" href="#/friends" aria-label="Mes amis">
+          ${icon('users', { size: 22 })}
+          <span class="cv-badge" data-friend-badge hidden></span>
+        </a>
+        <button type="button" class="cv-avatar-button" data-open-profile aria-label="Ouvrir mon profil">
+          ${avatarHtml(profile, 44)}
+        </button>
+      </div>
     </header>
 
     <div class="cv-chips">
@@ -152,6 +159,7 @@ export async function renderHome() {
     </a>
     </div>
 
+    <div data-friend-alert></div>
     ${resumeCard}
     ${lastSessionCard}
 
@@ -166,6 +174,8 @@ export async function renderHome() {
   return {
     html,
     mount(view) {
+      paintFriendAlerts();
+      refreshFriendAlerts();
       view.querySelector('[data-open-profile]')?.addEventListener('click', () =>
         openProfileSheet({ onChange: () => window.dispatchEvent(new HashChangeEvent('hashchange')) }),
       );

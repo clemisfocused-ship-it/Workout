@@ -2076,3 +2076,74 @@ html, body {
   font-size: 14px;
   font-weight: 600;
 }
+
+/* Amis : accès direct depuis l'accueil */
+.cv-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cv-friends-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--cv-card);
+  color: #fff;
+}
+
+.cv-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--bg);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent, #0b0f05);
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 16px;
+  text-align: center;
+}
+
+.cv-badge[hidden] {
+  display: none;
+}
+
+.cv-friend-alert {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border-radius: var(--cv-radius);
+  background: var(--cv-card);
+  color: #fff;
+}
+
+.cv-friend-alert-icon {
+  color: rgb(var(--accent-rgb));
+}
+
+.cv-friend-alert-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cv-friend-alert-text strong {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.cv-friend-alert-text span {
+  color: #a8a8ad;
+  font-size: 13.5px;
+}

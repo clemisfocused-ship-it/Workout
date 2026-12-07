@@ -97,6 +97,10 @@ async function validToken() {
   }
 }
 
+export async function getAccessToken() {
+  return getSocialUser() ? validToken() : null;
+}
+
 async function authed(path, options = {}) {
   return request(path, { ...options, token: await validToken() });
 }
